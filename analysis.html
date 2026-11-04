@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StockWise · Actual Count</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#080c0a; --panel:#101715; --panel2:#16201c; --line:#243029; --line2:#2c3a31;
+  --green:#53df91; --green-dark:#0d5c33; --green-soft:#123324;
+  --blue:#53a5df; --blue-soft:#14263a;
+  --amber:#f5c96a; --amber-soft:#332b17;
+  --red:#ff7777; --red-soft:#351b1b;
+  --muted:#8ea198; --muted2:#6c7d74; --text:#eef6f0;
+  --radius:12px; --shadow:0 8px 24px rgba(0,0,0,.22); --shadow-lg:0 20px 50px rgba(0,0,0,.5);
+}
+body.light-mode{
+  --bg:#f2f6f3; --panel:#ffffff; --panel2:#eef4f0; --line:#d7e2da; --line2:#c9d8cf;
+  --green:#127a45; --green-dark:#0a4f2c; --green-soft:#dbf1e3;
+  --blue:#1c66a2; --blue-soft:#e0ecf7;
+  --amber:#8a5e00; --amber-soft:#fff1c7;
+  --red:#b52c2c; --red-soft:#fbe2e2;
+  --muted:#61736a; --muted2:#7d8f84; --text:#14211a;
+  --shadow:0 8px 24px rgba(15,40,25,.06); --shadow-lg:0 20px 50px rgba(15,40,25,.14);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; -webkit-font-smoothing:antialiased;}
+button,input,select,textarea{font:inherit}
+
+/* TOP BAR */
+.topbar{position:sticky; top:0; z-index:800; background:linear-gradient(180deg, rgba(8,12,10,.96), rgba(8,12,10,.9)); border-bottom:1px solid var(--line); backdrop-filter: blur(8px);}
+body.light-mode .topbar{background:rgba(255,255,255,.92)}
+.topbar-inner{max-width:1600px; margin:auto; padding:10px 22px; display:flex; align-items:center; gap:18px; flex-wrap:wrap;}
+.brandline{display:flex; align-items:center; gap:12px}
+.brand{font-size:20px; font-weight:900; letter-spacing:-.4px; line-height:1; background:linear-gradient(100deg,#ff8a2b,#ffe0b8 50%,#ff8a2b); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; text-shadow:0 0 12px rgba(255,138,43,.35);}
+.brand-sub{font-size:10px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; font-weight:700}
+.badge-page{font-size:11px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--green); background:var(--green-soft); border:1px solid var(--green-dark); padding:3px 9px; border-radius:20px;}
+.topbar-spacer{flex:1}
+.topbar-actions{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+
+.menu-strip{max-width:1600px; margin:0 auto; padding:0 22px 10px; display:flex; gap:4px; overflow-x:auto; scrollbar-width:none;}
+.menu-strip::-webkit-scrollbar{display:none}
+.menu-link{display:inline-flex; align-items:center; gap:7px; padding:8px 13px; border-radius:9px; color:#c2d0c7; border:1px solid transparent; background:transparent; white-space:nowrap; font-weight:600; font-size:13px; text-decoration:none; cursor:pointer;}
+.menu-link:hover{background:var(--panel2); border-color:var(--line2); color:var(--text)}
+.menu-link.active{background:var(--green-soft); border-color:var(--green-dark); color:var(--green);}
+body.light-mode .menu-link{color:#425449}
+body.light-mode .menu-link:hover{background:#e5efe8; color:#14211a}
+body.light-mode .menu-link.active{background:var(--green-soft); color:var(--green-dark)}
+
+/* LAYOUT */
+.main{padding:22px; max-width:1600px; margin:auto}
+.page-head{display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:18px}
+.eyebrow{color:var(--green); font-size:11px; font-weight:800; letter-spacing:1.8px; text-transform:uppercase}
+h1{font-size:26px; font-weight:800; margin:2px 0 4px; letter-spacing:-.4px}
+h2{font-size:15px; font-weight:750; margin:0 0 14px; letter-spacing:.2px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+
+.panel{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow);}
+.panel + .panel{margin-top:14px}
+.section-head{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px}
+.section-head h2{margin:0}
+
+.kpi-row{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin-bottom:14px}
+.kpi{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px 14px 12px; box-shadow:var(--shadow); position:relative; overflow:hidden;}
+.kpi::before{content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--green)}
+.kpi.is-warn::before{background:var(--amber)}
+.kpi.is-bad::before{background:var(--red)}
+.kpi.is-info::before{background:var(--blue)}
+.kpi-label{color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase}
+.kpi-value{font-size:24px; font-weight:800; margin-top:6px; letter-spacing:-.4px}
+.kpi-note{font-size:11px; color:var(--muted); margin-top:4px}
+@media(max-width:1100px){.kpi-row{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.form-label{color:#b9c9c0; font-size:12px; font-weight:650; margin-bottom:5px}
+body.light-mode .form-label{color:#3a4d41}
+.form-control,.form-select{background:var(--bg); border:1px solid var(--line2); color:var(--text); border-radius:9px; min-height:40px; padding:8px 11px;}
+.form-control:focus,.form-select:focus{background:var(--bg); color:var(--text); border-color:var(--green); box-shadow:0 0 0 .22rem rgba(83,223,145,.18); outline:none;}
+.form-control::placeholder{color:var(--muted2)}
+
+.btn-green{background:var(--green); border:1px solid var(--green); color:#07110b; font-weight:800; border-radius:9px; padding:9px 14px}
+.btn-green:hover{background:#76f1a9; color:#07110b}
+.btn-green:disabled{opacity:.55; cursor:not-allowed}
+.btn-soft{background:var(--panel2); color:var(--text); border:1px solid var(--line2); border-radius:9px; padding:8px 12px}
+.btn-soft:hover{background:#1f2b25; border-color:#3f5a49}
+body.light-mode .btn-soft:hover{background:#e3ede7}
+.btn-blue{background:var(--blue-soft); color:var(--blue); border:1px solid #2c4d6d; border-radius:9px; padding:7px 11px; font-weight:700; font-size:12px}
+.btn-blue:hover{background:#173651}
+body.light-mode .btn-blue{background:var(--blue-soft); color:var(--blue); border-color:#b6d2ea}
+.btn-ghost{background:transparent; color:var(--muted); border:1px solid var(--line2); border-radius:9px; padding:7px 11px; font-size:12px; font-weight:600}
+.btn-ghost:hover{color:var(--text); border-color:var(--green)}
+.chip-toggle{display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border-radius:20px; font-size:12px; font-weight:700; background:var(--panel2); border:1px solid var(--line2); color:var(--muted); cursor:pointer; user-select:none;}
+.chip-toggle.on{background:var(--green-soft); border-color:var(--green-dark); color:var(--green)}
+.chip-toggle.on.red{background:var(--red-soft); border-color:#633535; color:var(--red)}
+.chip-toggle.on.amber{background:var(--amber-soft); border-color:#5c4a1d; color:var(--amber)}
+.chip-toggle.on.blue{background:var(--blue-soft); border-color:#2c4d6d; color:var(--blue)}
+
+.table-wrap{overflow:auto; border:1px solid var(--line); border-radius:10px; -webkit-overflow-scrolling:touch}
+.table{--bs-table-bg:transparent; --bs-table-color:var(--text); --bs-table-border-color:var(--line); margin:0; white-space:nowrap; font-size:13px}
+.table thead th{background:var(--panel2); color:#b7c8bd; font-size:11px; text-transform:uppercase; letter-spacing:.7px; font-weight:750; position:sticky; top:0; z-index:1; padding:10px 11px; border-bottom:1px solid var(--line2)}
+body.light-mode .table thead th{color:#3a4d41}
+.table td{padding:10px 11px; vertical-align:middle}
+.table tbody tr:hover{background:rgba(83,223,145,.04)}
+.col-num{text-align:right; font-variant-numeric:tabular-nums}
+.empty{text-align:center; padding:34px; color:var(--muted); font-size:13px}
+.pin-dot{display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--amber); margin-right:5px; vertical-align:middle}
+.row-actions{display:flex; gap:5px; justify-content:flex-end}
+.row-actions .icon{width:30px; height:30px; display:inline-grid; place-items:center; padding:0; border-radius:7px; font-size:12px}
+
+.variance-pos{color:var(--amber); font-weight:800}
+.variance-neg{color:var(--red); font-weight:800}
+.variance-zero{color:var(--green); font-weight:800}
+.badge-good{color:var(--green); background:var(--green-soft); border-radius:6px; font-weight:700; padding:3px 8px; font-size:11px}
+.badge-warn{color:var(--amber); background:var(--amber-soft); border-radius:6px; font-weight:700; padding:3px 8px; font-size:11px}
+.badge-bad{color:var(--red); background:var(--red-soft); border-radius:6px; font-weight:700; padding:3px 8px; font-size:11px}
+.badge-info{color:var(--blue); background:var(--blue-soft); border-radius:6px; font-weight:700; padding:3px 8px; font-size:11px}
+
+@media(max-width:767px){
+  .table-wrap{max-width:100%}
+  .table td, .table th{padding:8px 9px}
+  .main{padding:16px 12px}
+  .topbar-inner, .menu-strip{padding-left:12px; padding-right:12px}
+  h1{font-size:21px}
+  .kpi-value{font-size:20px}
+}
+
+/* AI COACH POP-UP */
+.ai-coach{
+  position:fixed; right:22px; bottom:22px; z-index:1100;
+  width:380px; max-width:calc(100vw - 24px);
+  background:var(--panel); border:1px solid var(--line2); border-radius:14px;
+  box-shadow:var(--shadow-lg);
+  opacity:0; transform:translateY(16px) scale(.97); pointer-events:none;
+  transition:opacity .28s ease, transform .28s ease;
+  overflow:hidden; font-size:13px;
+}
+.ai-coach.visible{opacity:1; transform:translateY(0) scale(1); pointer-events:auto;}
+.ai-coach.hidden{display:none}
+.ai-coach.sev-red   { border-top:3px solid var(--red) }
+.ai-coach.sev-amber { border-top:3px solid var(--amber) }
+.ai-coach.sev-blue  { border-top:3px solid var(--blue) }
+.ai-coach.sev-green { border-top:3px solid var(--green) }
+
+.ai-coach-head{display:flex; align-items:center; gap:8px; padding:10px 12px; background:linear-gradient(180deg, rgba(83,165,223,.08), transparent); border-bottom:1px solid var(--line); cursor:move; user-select:none;}
+.ai-avatar{width:24px; height:24px; border-radius:7px; background:var(--blue-soft); color:var(--blue); display:grid; place-items:center; font-weight:900; font-size:12px; flex:0 0 auto;}
+.ai-coach-title{font-weight:800; font-size:12px; letter-spacing:.6px; text-transform:uppercase; color:var(--blue)}
+.ai-coach-spacer{flex:1}
+.ai-coach-btn{background:transparent; border:1px solid var(--line2); color:var(--muted); width:26px; height:26px; border-radius:6px; display:inline-grid; place-items:center; font-size:12px; cursor:pointer; padding:0;}
+.ai-coach-btn:hover{color:var(--text); border-color:var(--green)}
+
+.ai-coach-body{padding:14px 16px 16px; position:relative; min-height:130px}
+.ai-step-title{font-weight:800; font-size:14px; letter-spacing:-.1px; margin-bottom:6px; line-height:1.35;}
+.ai-step-desc{color:var(--muted); font-size:12.5px; line-height:1.55; margin-bottom:12px;}
+.ai-step-desc b{color:var(--text); font-weight:700}
+.ai-step-actions{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px}
+.ai-step-actions .btn-blue, .ai-step-actions .btn-ghost{font-size:11px; padding:5px 10px}
+
+.ai-coach-foot{display:flex; align-items:center; gap:8px; padding:9px 12px; border-top:1px solid var(--line); font-size:11px; color:var(--muted); background:rgba(0,0,0,.08);}
+body.light-mode .ai-coach-foot{background:rgba(0,0,0,.02)}
+.ai-counter{font-variant-numeric:tabular-nums; font-weight:700; color:var(--text)}
+.ai-coach-foot .btn-blue, .ai-coach-foot .btn-ghost{font-size:11px; padding:5px 9px}
+
+.ai-badge{
+  position:fixed; right:22px; bottom:22px; z-index:1100;
+  display:none; align-items:center; gap:7px;
+  background:var(--blue-soft); color:var(--blue);
+  border:1px solid #2c4d6d; border-radius:22px;
+  padding:9px 14px; cursor:pointer; font-weight:800; font-size:12px;
+  box-shadow:var(--shadow-lg);
+  transition:transform .2s ease, background .2s ease;
+}
+.ai-badge.visible{display:inline-flex}
+.ai-badge:hover{background:#173651; transform:translateY(-2px)}
+body.light-mode .ai-badge:hover{background:#cfe1f3}
+.ai-badge .dot{width:7px; height:7px; border-radius:50%; background:var(--blue); animation:pulseDot 1.8s ease-in-out infinite;}
+@keyframes pulseDot{0%,100%{opacity:.4; transform:scale(.85)} 50%{opacity:1; transform:scale(1.15)}}
+
+@media(max-width:640px){
+  .ai-coach{right:10px; left:10px; bottom:10px; width:auto; max-width:none}
+  .ai-badge{right:12px; bottom:12px}
+}
+
+/* MODAL */
+.modal-overlay{position:fixed; inset:0; background:rgba(0,0,0,.82); z-index:1200; display:none; align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(4px)}
+.modal-overlay.active{display:flex}
+.modal-content{background:var(--panel); border:1px solid var(--line); border-radius:14px; width:100%; max-width:1100px; max-height:90vh; display:flex; flex-direction:column; box-shadow:var(--shadow-lg)}
+.modal-header{display:flex; justify-content:space-between; align-items:center; padding:14px 20px; border-bottom:1px solid var(--line)}
+.modal-body{padding:20px; overflow-y:auto}
+.modal-footer{padding:12px 20px; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:8px}
+
+.stat-label{color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase}
+.stat-value{font-size:20px; font-weight:800; margin-top:4px; letter-spacing:-.3px}
+
+.toastbox{position:fixed; right:18px; bottom:18px; z-index:1300; background:var(--panel2); border:1px solid #385b45; color:var(--text); border-radius:11px; padding:12px 16px; max-width:360px; box-shadow:0 10px 30px rgba(0,0,0,.5); display:none; font-size:13px;}
+
+.period-chip{display:inline-block; background:var(--green-soft); color:var(--green); border:1px solid var(--green-dark); border-radius:20px; padding:4px 12px; font-size:12px; font-weight:700}
+.divider{height:1px; background:var(--line); margin:14px 0}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brandline">
+      <div>
+        <div class="brand">Wrap&amp;Go</div>
+        <div class="brand-sub">StockWise · Restaurant Inventory</div>
+      </div>
+      <span class="badge-page">Actual Count</span>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <label for="storeSelect" class="muted small mb-0">Store</label>
+      <select class="form-select" id="storeSelect" style="min-width:160px; min-height:36px; padding:6px 10px"></select>
+      <button class="btn-ghost" id="themeBtn" type="button">☀ Light</button>
+      <a class="btn-ghost" href="https://ghostkmr.github.io/withstandinventory/" title="Back to Dashboard">← Dashboard</a>
+    </div>
+  </div>
+  <nav class="menu-strip" aria-label="Primary">
+    <a class="menu-link" href="https://ghostkmr.github.io/withstandinventory/">▦ Dashboard</a>
+    <a class="menu-link active" href="actual-count.html">◐ Actual Count</a>
+  </nav>
+</header>
+
+<main class="main">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Operations Control</div>
+      <h1>Actual Count</h1>
+      <div class="muted">Opening from day 1 → actual physical count · variance per item</div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap align-items-center">
+      <span class="period-chip" id="periodChip">Choose a period</span>
+      <span class="muted small" id="statusText"></span>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-md-3">
+        <label class="form-label">Period type</label>
+        <select class="form-select" id="periodMode">
+          <option value="mtd" selected>Month to date (1st → selected date)</option>
+          <option value="week">Weekly (Mon → Sun of week)</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label" id="dateLabel">Selected date</label>
+        <input class="form-control" type="date" id="refDate">
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label">Search code / name</label>
+        <input class="form-control" id="searchBox" placeholder="Filter items…" autocomplete="off">
+      </div>
+      <div class="col-12 col-md-3 d-flex gap-2">
+        <button class="btn-green w-100" id="runBtn">Run Actual Count</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <span class="muted small fw-bold me-1">QUICK FILTERS</span>
+      <button class="chip-toggle on" data-filter="all" type="button">All</button>
+      <button class="chip-toggle red" data-filter="shortage" type="button">Shortages</button>
+      <button class="chip-toggle amber" data-filter="excess" type="button">Excess</button>
+      <button class="chip-toggle" data-filter="missing" type="button">Missing counts</button>
+      <button class="chip-toggle blue" data-filter="flagged" type="button">Flagged</button>
+      <button class="btn-ghost ms-auto" id="clearFilterBtn" type="button" title="Reset filters">↺ Reset</button>
+    </div>
+  </section>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="kpi-label">Counted items</div><div class="kpi-value" id="kpiItems">0</div><div class="kpi-note">in selected period</div></div>
+    <div class="kpi is-bad"><div class="kpi-label">Shortages</div><div class="kpi-value" id="kpiShort">0</div><div class="kpi-note">variance &lt; 0</div></div>
+    <div class="kpi is-warn"><div class="kpi-label">Excess</div><div class="kpi-value" id="kpiExc">0</div><div class="kpi-note">variance &gt; 0</div></div>
+    <div class="kpi"><div class="kpi-label">Net variance</div><div class="kpi-value" id="kpiNet">0</div><div class="kpi-note">sum of ±</div></div>
+    <div class="kpi is-warn"><div class="kpi-label">Missing counts</div><div class="kpi-value" id="kpiMiss">0</div><div class="kpi-note">no physical</div></div>
+    <div class="kpi is-info"><div class="kpi-label">Health</div><div class="kpi-value" id="kpiHealth">—</div><div class="kpi-note">matched / counted</div></div>
+  </div>
+
+  <section class="panel">
+    <div class="section-head">
+      <h2>Item breakdown</h2>
+      <span class="muted small" id="tableCount">—</span>
+    </div>
+    <div class="table-wrap" style="max-height:70vh">
+      <table class="table">
+        <thead>
+          <tr>
+            <th style="width:36px"></th>
+            <th>Code</th><th>Item name</th>
+            <th class="col-num">Opening</th>
+            <th class="col-num">Receiving</th>
+            <th class="col-num">Transfer in</th>
+            <th class="col-num">Transfer out</th>
+            <th class="col-num">Waste</th>
+            <th class="col-num">Physical</th>
+            <th class="col-num">Variance</th>
+            <th>Result</th>
+            <th style="width:130px"></th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td colspan="12" class="empty">Choose a period and click Run Actual Count.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- AI COACH POP-UP -->
+<div class="ai-coach hidden" id="aiCoach" role="complementary" aria-live="polite">
+  <div class="ai-coach-head" id="aiCoachHead" title="Drag to move">
+    <div class="ai-avatar">✦</div>
+    <div class="ai-coach-title" id="aiCoachTitle">AI Coach</div>
+    <div class="ai-coach-spacer"></div>
+    <button class="ai-coach-btn" id="aiCloseBtn" type="button" title="Close">✕</button>
+  </div>
+  <div class="ai-coach-body">
+    <div class="ai-step-title" id="aiTitle">—</div>
+    <div class="ai-step-desc" id="aiDesc">—</div>
+    <div class="ai-step-actions" id="aiActions"></div>
+  </div>
+  <div class="ai-coach-foot">
+    <span class="ai-counter" id="aiCounter">1 / 1</span>
+    <span style="flex:1"></span>
+    <button class="btn-ghost" id="aiPrevBtn" type="button">‹ Prev</button>
+    <button class="btn-blue" id="aiNextBtn" type="button">More tips →</button>
+  </div>
+</div>
+
+<div class="ai-badge" id="aiBadge" role="button" aria-label="Reopen AI Coach">
+  <span class="dot"></span><span>✦</span><span>AI Coach</span>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 class="mb-0" id="modalTitle" style="font-size:16px">Item detail</h3>
+      <button class="btn-soft" onclick="closeDetail()" type="button">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="row g-3 mb-4" id="modalTotals"></div>
+      <h4 class="mb-3" style="font-size:13px; letter-spacing:1px; text-transform:uppercase; color:var(--muted)">Daily breakdown</h4>
+      <div class="table-wrap" style="max-height:340px">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Date</th><th class="col-num">Opening</th><th class="col-num">Receiving</th>
+              <th class="col-num">Transfer in</th><th class="col-num">Transfer out</th>
+              <th class="col-num">Waste</th><th class="col-num">Closing</th>
+              <th class="col-num">Physical</th><th class="col-num">Variance</th>
+            </tr>
+          </thead>
+          <tbody id="modalRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" type="button" onclick="flagCurrent()">⚑ Flag for follow-up</button>
+      <button class="btn-green" type="button" onclick="closeDetail()">Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toastbox" role="status"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+const STORE_URLS = {
+  "west walk": "https://script.google.com/macros/s/AKfycbztbc2rtuc-xp7zQSDyeDpcMOeOFxmhdadm3seMB46LQOrNqAAKU1EZb5j3JLuR5GVA3A/exec",
+  "iconic":    "https://script.google.com/macros/s/AKfycbxOPBHJlmk_LeDVLv-OzaEU9_DK1V0Xyv9ru069ZFtqET_Qvr0o9-co4nzSBpFlEmt9Hg/exec",
+  "gate mall": "https://script.google.com/macros/s/AKfycbz8194pepiIjOKrr_V1HIizNHmjbQ6kuAZrPsKGNcNlHdaQ5CF5PlecoMTCL_BM1HnU6A/exec",
+  "bani hajir":"https://script.google.com/macros/s/AKfycbymQ6JIuEMTOThFTQnFtCcNlkhxS7taM9pF6gUpKsu5cQCEJ1qjs7VT5waCBXAUHP6P/exec",
+  "al mashaf": "https://script.google.com/macros/s/AKfycby-Y2arnltnU-iFKVO-AuJn0YqbQPLgJ2HyJrx3EWDjrQUl8Nu8DpiHJ7hhVZ217ETuzA/exec"
+};
+
+let selectedStore = (localStorage.getItem("sw_store") || "west walk").toLowerCase();
+let months = [];
+let currentList = [];
+let currentDetails = [];
+let currentPeriod = null;
+let activeFilter = "all";
+let currentDetailCode = null;
+let flagged = new Set(JSON.parse(localStorage.getItem("sw_flagged") || "[]"));
+
+let aiSuggestions = [];
+let aiIndex = 0;
+let aiTimer = null;
+const AI_DELAY_MS = 5000;
+const AI_SESSION_KEY = "sw_ai_hidden";
+
+const n   = v => { if(v===null||v===undefined||v==="") return null; const x = Number(v); return Number.isFinite(x) ? x : null; };
+const fmt = v => (v===null||v===undefined||v==="") ? "—" : Number(v).toLocaleString(undefined,{maximumFractionDigits:3});
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let toastTimer;
+function toast(msg){ const el=$("toast"); el.textContent=msg; el.style.display="block"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.style.display="none",4200); }
+
+function localISO(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function today(){ return localISO(new Date()); }
+function daysBetween(a, b){ return Math.round((new Date(b+"T00:00:00") - new Date(a+"T00:00:00")) / 86400000); }
+
+function sheetNameForDate(dateStr){
+  const [y,m] = dateStr.split("-").map(Number);
+  if(y===2026 && m===10) return "Daily Inventory";
+  return new Date(y, m-1, 1).toLocaleString("en-US", {month:"long", year:"numeric"});
+}
+
+/* ---------------- API (JSONP) ---------------- */
+function apiGet(params, timeoutMs=20000){
+  const base = STORE_URLS[selectedStore];
+  return new Promise((resolve,reject)=>{
+    const cb = "ac_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+    const script = document.createElement("script");
+    const timer = setTimeout(()=>{ cleanup(); reject(new Error("Request timed out")); }, timeoutMs);
+    function cleanup(){ clearTimeout(timer); try{ delete window[cb]; }catch(e){} script.remove(); }
+    window[cb] = data => { cleanup(); resolve(data); };
+    script.onerror = () => { cleanup(); reject(new Error("Script load error (check deployment access)")); };
+    const q = new URLSearchParams({ ...params, storeName: selectedStore, callback: cb });
+    script.src = base + "?" + q.toString();
+    document.head.appendChild(script);
+  });
+}
+function getField(o,...keys){ for(const k of keys){ if(o && o[k]!==undefined && o[k]!==null) return o[k]; } return null; }
+
+function normalizeRecord(x, sheetName){
+  const dateRaw = getField(x,"date","Date","inventoryDate");
+  let date = "";
+  if(typeof dateRaw === "string"){ const m = dateRaw.match(/^(\d{4}-\d{2}-\d{2})/); if(m) date = m[1]; }
+  else if(dateRaw instanceof Date){ date = localISO(dateRaw); }
+  else if(typeof dateRaw === "number"){ const d = new Date(dateRaw); if(!isNaN(d)) date = localISO(d); }
+
+  const opening     = n(getField(x,"opening","openingStock","opening_stock")) ?? 0;
+  const receiving   = n(getField(x,"receiving","received","receivingStock")) ?? 0;
+  const transferIn  = n(getField(x,"transferIn","transfer_in","transferin")) ?? 0;
+  const transferOut = n(getField(x,"transferOut","transfer_out","transferout")) ?? 0;
+  const waste       = n(getField(x,"waste")) ?? 0;
+  const sold        = n(getField(x,"sold","consumption")) ?? 0;
+  const closing     = n(getField(x,"closing","closingStock","closing_stock"));
+  const physical    = n(getField(x,"physicalCount","physical","actual","physical_count"));
+  const computedClosing = opening + receiving + transferIn - transferOut - waste - sold;
+  const useClosing = (closing===null||closing===undefined) ? computedClosing : closing;
+  const variance = n(getField(x,"variance")) ?? (physical===null ? null : physical - useClosing);
+
+  return {
+    sheetName, date,
+    code: String(getField(x,"itemCode","itemcode","code","Item Code")??"").trim(),
+    name: String(getField(x,"itemName","itemname","name","Item Name")??"").trim(),
+    opening, receiving, transferIn, transferOut, waste, sold,
+    closing: useClosing, physical, variance,
+    row: getField(x,"row","rowNumber")
+  };
+}
+
+/* ---------------- LOADERS ---------------- */
+async function loadMonths(){
+  try{
+    const data = await apiGet({ action: "months" });
+    if(data?.success === false) throw new Error(data.error || "months endpoint error");
+    const arr = Array.isArray(data) ? data
+              : Array.isArray(data?.months) ? data.months
+              : Array.isArray(data?.sheets) ? data.sheets
+              : Array.isArray(data?.data) ? data.data : [];
+    months = arr.map(x => typeof x === "string" ? x
+                        : String(getField(x,"name","sheetName","sheet","title")??"")).filter(Boolean);
+    if(!months.length) months = ["Daily Inventory","November 2026","December 2026"];
+  }catch(e){
+    console.warn("months failed:", e);
+    months = ["Daily Inventory","November 2026","December 2026"];
+  }
+}
+async function loadSheet(sheet){
+  const data = await apiGet({ action: "records", sheetName: sheet });
+  if(data?.success === false) throw new Error(data.error || `records error for ${sheet}`);
+  const arr = Array.isArray(data) ? data
+            : Array.isArray(data?.records) ? data.records
+            : Array.isArray(data?.data) ? data.data : [];
+  return arr.map(x => normalizeRecord(x, sheet)).filter(r => r.date || r.code || r.name);
+}
+async function loadRange(start, end){
+  const need = new Set();
+  const a = new Date(start + "T00:00:00"), b = new Date(end + "T00:00:00");
+  for(let d = new Date(a); d <= b; d.setDate(d.getDate()+1)){
+    const sn = sheetNameForDate(localISO(d));
+    if(months.length === 0 || months.includes(sn)) need.add(sn);
+  }
+  const all = [];
+  for(const sheet of need){
+    $("statusText").textContent = `Loading ${sheet}…`;
+    try{ all.push(...await loadSheet(sheet)); }
+    catch(e){ console.warn("sheet failed:", sheet, e); toast(`Could not load ${sheet}: ${e.message}`); }
+  }
+  return all;
+}
+
+/* ---------------- PERIOD & AGGREGATION ---------------- */
+function resolvePeriod(){
+  const mode = $("periodMode").value;
+  const ref  = $("refDate").value || today();
+  const [y,m,d] = ref.split("-").map(Number);
+  if(mode === "mtd"){
+    const start = `${y}-${String(m).padStart(2,"0")}-01`;
+    return { start, end: ref, label: `Month to date · ${start} → ${ref}` };
+  }
+  const refDate = new Date(y, m-1, d);
+  const dow = refDate.getDay();
+  const mondayOffset = (dow === 0 ? -6 : 1 - dow);
+  const monday = new Date(y, m-1, d + mondayOffset);
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  return { start: localISO(monday), end: localISO(sunday), label: `Weekly · ${localISO(monday)} → ${localISO(sunday)}` };
+}
+function aggregate(records, start, end){
+  const filtered = records.filter(r => r.date && r.date >= start && r.date <= end && r.code);
+  filtered.sort((a,b) => (a.date||"").localeCompare(b.date||"") || a.code.localeCompare(b.code));
+  const byItem = {};
+  filtered.forEach(r => {
+    const key = r.code.toLowerCase();
+    if(!byItem[key]){
+      byItem[key] = { code: r.code, name: r.name, opening: null,
+        receiving:0, transferIn:0, transferOut:0, waste:0, sold:0,
+        physical:null, physicalDate:"", firstDate:"", lastDate:"", days:0, records:[] };
+    }
+    const a = byItem[key];
+    if(a.firstDate === ""){ a.firstDate = r.date; a.opening = (r.opening ?? 0); }
+    a.lastDate = r.date;
+    a.receiving   += r.receiving   || 0;
+    a.transferIn  += r.transferIn  || 0;
+    a.transferOut += r.transferOut || 0;
+    a.waste       += r.waste       || 0;
+    a.sold        += r.sold        || 0;
+    a.days++;
+    a.records.push(r);
+    if(r.physical !== null && r.physical !== undefined &&
+       (!a.physicalDate || r.date >= a.physicalDate)){
+      a.physical = r.physical; a.physicalDate = r.date;
+    }
+  });
+  Object.values(byItem).forEach(a => {
+    a.expectedClosing = a.opening + a.receiving + a.transferIn - a.transferOut - a.waste - a.sold;
+    a.variance = (a.physical === null) ? null : a.physical - a.expectedClosing;
+    a.flagged = flagged.has(a.code);
+  });
+  return Object.values(byItem).sort((x,y) => x.code.localeCompare(y.code));
+}
+
+/* ---------------- AI COACH ENGINE ---------------- */
+function buildSuggestions(list, period){
+  const out = [];
+  const counted = list.filter(a => a.variance !== null);
+  const shortages = counted.filter(a => a.variance < -0.0001);
+  const excess    = counted.filter(a => a.variance >  0.0001);
+  const missing   = list.filter(a => a.variance === null);
+  const withWaste = list.filter(a => a.waste > 0);
+  const periodDays = daysBetween(period.start, period.end) + 1;
+
+  if(shortages.length >= 3){
+    const worst = shortages.slice().sort((a,b)=>a.variance-b.variance).slice(0,3);
+    out.push({ sev:"red",
+      title:`${shortages.length} items are short on stock`,
+      desc:`Largest shortages: ${worst.map(w=>`<b>${esc(w.code)}</b> (${esc(fmt(w.variance))})`).join(", ")}. Re-count these items and check the transfer-out log for the period.`,
+      actions:[
+        { label:"Filter shortages", fn:"setFilter('shortage')" },
+        { label:`View ${esc(worst[0].code)}`, fn:`openDetail('${esc(worst[0].code)}')` }
+      ]});
+  }
+  counted.filter(a => a.expectedClosing > 0 && a.variance < -0.05 * a.expectedClosing)
+    .sort((a,b)=>a.variance-b.variance).slice(0,3).forEach(a => {
+      const pct = Math.round((a.variance / a.expectedClosing) * 100);
+      out.push({ sev:"red",
+        title:`${esc(a.code)} is ${pct}% short`,
+        desc:`Expected closing <b>${esc(fmt(a.expectedClosing))}</b>, physical <b>${esc(fmt(a.physical))}</b>. Verify receiving on <b>${esc(a.firstDate)}</b> and re-check transfers out.`,
+        actions:[
+          { label:"Open detail", fn:`openDetail('${esc(a.code)}')` },
+          { label:"Flag it",     fn:`flagCode('${esc(a.code)}')` }
+        ]});
+    });
+  if(withWaste.length >= 3){
+    const wastes = withWaste.map(a => a.waste).sort((a,b)=>a-b);
+    const median = wastes[Math.floor(wastes.length/2)];
+    withWaste.filter(a => a.waste > median * 2 && a.waste > 0.5)
+      .sort((a,b)=>b.waste-a.waste).slice(0,3).forEach(a => {
+        out.push({ sev:"amber",
+          title:`Waste spike on ${esc(a.code)}`,
+          desc:`<b>${esc(fmt(a.waste))}</b> units — about <b>${(a.waste/Math.max(median,0.01)).toFixed(1)}×</b> the store median (${esc(fmt(median))}). Review prep and spoilage logs.`,
+          actions:[{ label:"Open detail", fn:`openDetail('${esc(a.code)}')` }]});
+      });
+  }
+  if(missing.length){
+    out.push({ sev:"amber",
+      title:`${missing.length} items have no physical count`,
+      desc:`These items are excluded from variance totals. Enter physical counts to trust the numbers.`,
+      actions:[
+        { label:"Filter missing", fn:"setFilter('missing')" },
+        { label:"Back to Dashboard", fn:"window.location.href='https://ghostkmr.github.io/withstandinventory/'" }
+      ]});
+  }
+  const negatives = currentDetails.filter(r => r.closing < -0.0001);
+  if(negatives.length){
+    const sample = negatives.slice(0,3);
+    out.push({ sev:"red",
+      title:`${negatives.length} daily row(s) closed negative`,
+      desc:`${sample.map(r=>`<b>${esc(r.code)}</b> on ${esc(r.date)}`).join(", ")}${negatives.length>3?` and ${negatives.length-3} more`:""}. Likely a sub-recipe with sold &gt; opening, or a missing transfer-out.`,
+      actions:[{ label:`View ${esc(sample[0].code)}`, fn:`openDetail('${esc(sample[0].code)}')` }]});
+  }
+  const stale = list.filter(a => a.physicalDate && daysBetween(a.physicalDate, period.end) > 3).slice(0,3);
+  if(stale.length){
+    out.push({ sev:"blue",
+      title:`Physical counts are stale for ${stale.length} item(s)`,
+      desc:`Latest count dates: ${stale.map(a=>`<b>${esc(a.code)}</b> (${esc(a.physicalDate)})`).join(", ")}. Refresh before generating the variance report.`,
+      actions:[{ label:"Back to Dashboard", fn:"window.location.href='https://ghostkmr.github.io/withstandinventory/'" }]});
+  }
+  if(!out.length && counted.length){
+    out.push({ sev:"green",
+      title:"All counted items matched",
+      desc:`No shortages or excess across ${counted.length} item(s) in the ${esc(period.label)}. Safe to export the variance report.`,
+      actions:[]});
+  }
+  if(!out.length){
+    out.push({ sev:"blue",
+      title:"No suggestions yet",
+      desc:"Run Actual Count for a period that has recorded physical stock to receive tips.",
+      actions:[]});
+  }
+  if(periodDays > 20 && missing.length > counted.length){
+    out.push({ sev:"amber",
+      title:"Most of the month is uncounted",
+      desc:`${missing.length} of ${list.length} items have no physical count for a ${periodDays}-day period. Consider a mid-month count to catch drift early.`,
+      actions:[]});
+  }
+  return out;
+}
+
+function showCoach(){
+  const coach = $("aiCoach");
+  coach.classList.remove("hidden");
+  requestAnimationFrame(()=> coach.classList.add("visible"));
+  $("aiBadge").classList.remove("visible");
+  localStorage.removeItem(AI_SESSION_KEY);
+}
+function hideCoach(){
+  const coach = $("aiCoach");
+  coach.classList.remove("visible");
+  setTimeout(()=>{ if(!coach.classList.contains("visible")) coach.classList.add("hidden"); }, 300);
+  $("aiBadge").classList.add("visible");
+  localStorage.setItem(AI_SESSION_KEY, "1");
+}
+function renderCoachStep(){
+  const coach = $("aiCoach");
+  if(!aiSuggestions.length){ coach.classList.add("hidden"); return; }
+  const s = aiSuggestions[aiIndex];
+  coach.classList.remove("sev-red","sev-amber","sev-blue","sev-green");
+  coach.classList.add("sev-" + s.sev);
+  $("aiTitle").innerHTML = esc(s.title);
+  $("aiDesc").innerHTML  = s.desc;
+  $("aiActions").innerHTML = (s.actions || []).map(a =>
+    `<button type="button" class="btn-blue" onclick="${a.fn}">${esc(a.label)}</button>`
+  ).join("");
+  $("aiCounter").textContent = `${aiIndex + 1} / ${aiSuggestions.length}`;
+  $("aiPrevBtn").disabled = aiSuggestions.length <= 1;
+  $("aiNextBtn").disabled = aiSuggestions.length <= 1;
+  $("aiNextBtn").textContent = (aiIndex >= aiSuggestions.length - 1) ? "Restart tips ↺" : "More tips →";
+}
+function nextTip(){ if(!aiSuggestions.length) return; aiIndex = (aiIndex + 1) % aiSuggestions.length; renderCoachStep(); }
+function prevTip(){ if(!aiSuggestions.length) return; aiIndex = (aiIndex - 1 + aiSuggestions.length) % aiSuggestions.length; renderCoachStep(); }
+
+function scheduleCoach(){
+  clearTimeout(aiTimer);
+  $("aiCoach").classList.remove("visible");
+  $("aiCoach").classList.add("hidden");
+  $("aiBadge").classList.remove("visible");
+
+  aiSuggestions = buildSuggestions(currentList, currentPeriod);
+  aiIndex = 0;
+
+  if(localStorage.getItem(AI_SESSION_KEY) === "1"){
+    $("aiBadge").classList.add("visible");
+    return;
+  }
+  aiTimer = setTimeout(()=>{
+    if(!aiSuggestions.length) return;
+    showCoach();
+    renderCoachStep();
+  }, AI_DELAY_MS);
+}
+function makeDraggable(){
+  const head = $("aiCoachHead");
+  const coach = $("aiCoach");
+  if(!head || !coach) return;
+  let dragging = false, startX = 0, startY = 0, origRight = 0, origBottom = 0;
+  head.addEventListener("mousedown", (e) => {
+    if(window.innerWidth < 700) return;
+    dragging = true;
+    const rect = coach.getBoundingClientRect();
+    origRight  = window.innerWidth  - rect.right;
+    origBottom = window.innerHeight - rect.bottom;
+    startX = e.clientX; startY = e.clientY;
+    coach.style.transition = "none";
+    e.preventDefault();
+  });
+  document.addEventListener("mousemove", (e) => {
+    if(!dragging) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    const newRight  = Math.max(8, Math.min(window.innerWidth  - 260, origRight  - dx));
+    const newBottom = Math.max(8, Math.min(window.innerHeight - 120, origBottom - dy));
+    coach.style.right  = newRight + "px";
+    coach.style.bottom = newBottom + "px";
+  });
+  document.addEventListener("mouseup", () => {
+    if(!dragging) return;
+    dragging = false;
+    coach.style.transition = "";
+  });
+}
+
+/* ---------------- TABLE RENDER & FILTERS ---------------- */
+function varianceHTML(v){
+  if(v===null||v===undefined) return "—";
+  const cls = v < -0.0001 ? "variance-neg" : v > 0.0001 ? "variance-pos" : "variance-zero";
+  return `<span class="${cls}">${v>0?"+":""}${esc(fmt(v))}</span>`;
+}
+function resultBadge(v){
+  if(v===null||v===undefined) return '<span class="badge-warn">No count</span>';
+  if(v < -0.0001) return '<span class="badge-bad">Shortage</span>';
+  if(v >  0.0001) return '<span class="badge-warn">Excess</span>';
+  return '<span class="badge-good">Matched</span>';
+}
+function applyFilter(a){
+  if(activeFilter === "shortage") return a.variance !== null && a.variance < -0.0001;
+  if(activeFilter === "excess")   return a.variance !== null && a.variance >  0.0001;
+  if(activeFilter === "missing")  return a.variance === null;
+  if(activeFilter === "flagged")  return flagged.has(a.code);
+  return true;
+}
+function renderKPIs(){
+  const counted = currentList.filter(a=>a.variance!==null);
+  const shortages = counted.filter(a=>a.variance < -0.0001).length;
+  const excess    = counted.filter(a=>a.variance >  0.0001).length;
+  const matched   = counted.length - shortages - excess;
+  const net       = currentList.reduce((s,a)=>s+(a.variance||0),0);
+  const missing   = currentList.filter(a=>a.variance===null).length;
+  const health    = counted.length ? Math.round((matched / counted.length) * 100) : null;
+
+  $("kpiItems").textContent = currentList.length;
+  $("kpiShort").textContent = shortages;
+  $("kpiExc").textContent   = excess;
+  $("kpiNet").innerHTML     = `<span class="${net<-0.0001?'variance-neg':net>0.0001?'variance-pos':'variance-zero'}">${net>0?'+':''}${esc(fmt(net))}</span>`;
+  $("kpiMiss").textContent  = missing;
+  $("kpiHealth").textContent = health===null ? "—" : health + "%";
+}
+function renderTable(){
+  const q = ($("searchBox").value || "").trim().toLowerCase();
+  const list = currentList.filter(a => applyFilter(a)).filter(a => !q || a.code.toLowerCase().includes(q) || (a.name||"").toLowerCase().includes(q));
+  const tb = $("rows");
+  $("tableCount").textContent = `${list.length} of ${currentList.length} item(s) · ${activeFilter === "all" ? "all filters" : activeFilter + " filter"}`;
+  if(!list.length){ tb.innerHTML = `<tr><td colspan="12" class="empty">No items match this filter.</td></tr>`; return; }
+  tb.innerHTML = list.map(a => {
+    const pin = flagged.has(a.code) ? '<span class="pin-dot" title="Flagged"></span>' : '';
+    return `
+    <tr>
+      <td>${pin}</td>
+      <td><b>${esc(a.code)}</b></td>
+      <td>${esc(a.name)}</td>
+      <td class="col-num">${esc(fmt(a.opening))}</td>
+      <td class="col-num">${esc(fmt(a.receiving))}</td>
+      <td class="col-num">${esc(fmt(a.transferIn))}</td>
+      <td class="col-num">${esc(fmt(a.transferOut))}</td>
+      <td class="col-num">${esc(fmt(a.waste))}</td>
+      <td class="col-num">${a.physical===null?"—":esc(fmt(a.physical))}${a.physicalDate?`<div class="muted" style="font-size:10px">${esc(a.physicalDate)}</div>`:""}</td>
+      <td class="col-num">${varianceHTML(a.variance)}</td>
+      <td>${resultBadge(a.variance)}</td>
+      <td>
+        <div class="row-actions">
+          <button class="btn-green icon" type="button" title="View" onclick="openDetail('${esc(a.code)}')">👁</button>
+          <button class="btn-ghost icon" type="button" title="${flagged.has(a.code)?'Unflag':'Flag'}" onclick="flagCode('${esc(a.code)}')">${flagged.has(a.code)?'⚑':'⚐'}</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+/* ---------------- FILTER / FLAG / MODAL ACTIONS ---------------- */
+window.setFilter = function(name){
+  activeFilter = name;
+  document.querySelectorAll('.chip-toggle[data-filter]').forEach(b => b.classList.toggle("on", b.dataset.filter === name));
+  renderTable();
+};
+window.flagCode = function(code){
+  if(flagged.has(code)){ flagged.delete(code); toast(`Unflagged ${code}`); }
+  else { flagged.add(code); toast(`Flagged ${code} for follow-up`); }
+  localStorage.setItem("sw_flagged", JSON.stringify([...flagged]));
+  renderTable();
+};
+window.openDetail = function(code){
+  const item = currentList.find(x => x.code.toLowerCase() === code.toLowerCase());
+  if(!item){ toast("Item not found."); return; }
+  currentDetailCode = code;
+  $("modalTitle").textContent = `${item.name || "Item"} (${item.code})`;
+  const totals = [
+    ["Opening (day 1)", item.opening],
+    ["Receiving",       item.receiving],
+    ["Transfer in",     item.transferIn],
+    ["Transfer out",    item.transferOut],
+    ["Waste",           item.waste],
+    ["Expected closing",item.expectedClosing],
+    ["Physical stock",  item.physical],
+    ["Variance",        item.variance]
+  ];
+  $("modalTotals").innerHTML = totals.map(([label, val]) => `
+    <div class="col-6 col-md-3">
+      <div class="stat-label">${esc(label)}</div>
+      <div class="stat-value">${label === "Variance" ? varianceHTML(val) : esc(fmt(val))}</div>
+    </div>`).join("");
+  const rows = item.records.slice().sort((a,b) => (a.date||"").localeCompare(b.date||""));
+  $("modalRows").innerHTML = rows.map(r => `
+    <tr>
+      <td>${esc(r.date)}</td>
+      <td class="col-num">${esc(fmt(r.opening))}</td>
+      <td class="col-num">${esc(fmt(r.receiving))}</td>
+      <td class="col-num">${esc(fmt(r.transferIn))}</td>
+      <td class="col-num">${esc(fmt(r.transferOut))}</td>
+      <td class="col-num">${esc(fmt(r.waste))}</td>
+      <td class="col-num">${esc(fmt(r.closing))}</td>
+      <td class="col-num">${r.physical===null||r.physical===undefined?"—":esc(fmt(r.physical))}</td>
+      <td class="col-num">${varianceHTML(r.variance)}</td>
+    </tr>`).join("") || '<tr><td colspan="9" class="empty">No daily rows.</td></tr>';
+  $("detailModal").classList.add("active");
+};
+window.closeDetail = function(){
+  $("detailModal").classList.remove("active");
+  currentDetailCode = null;
+};
+window.flagCurrent = function(){
+  if(currentDetailCode){ flagCode(currentDetailCode); closeDetail(); }
+};
+
+/* ---------------- RUN ---------------- */
+async function runActualCount(){
+  const p = resolvePeriod();
+  currentPeriod = p;
+  $("periodChip").textContent = p.label;
+  $("statusText").textContent = "Loading data…";
+  $("runBtn").disabled = true;
+
+  clearTimeout(aiTimer);
+  $("aiCoach").classList.remove("visible");
+  $("aiCoach").classList.add("hidden");
+  $("aiBadge").classList.remove("visible");
+
+  try{
+    if(!months.length) await loadMonths();
+    const records = await loadRange(p.start, p.end);
+    currentList = aggregate(records, p.start, p.end);
+    currentDetails = records.filter(r => r.date >= p.start && r.date <= p.end);
+
+    renderKPIs();
+    renderTable();
+    scheduleCoach();
+
+    $("statusText").textContent = `${currentList.length} item(s) · ${currentDetails.length} daily row(s) loaded.`;
+    if(!currentList.length) toast("No records found for this period.");
+  }catch(e){
+    console.error(e);
+    $("statusText").textContent = "Failed: " + e.message;
+    toast("Load failed: " + e.message);
+  }finally{
+    $("runBtn").disabled = false;
+  }
+}
+
+/* ---------------- UI WIRING ---------------- */
+function populateStores(){
+  const sel = $("storeSelect");
+  sel.innerHTML = Object.keys(STORE_URLS).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join("");
+  sel.value = selectedStore;
+  sel.addEventListener("change", () => {
+    selectedStore = sel.value;
+    localStorage.setItem("sw_store", selectedStore);
+    months = []; currentList = []; currentDetails = [];
+    $("rows").innerHTML = '<tr><td colspan="12" class="empty">Store changed — run Actual Count.</td></tr>';
+    $("periodChip").textContent = "Choose a period";
+    clearTimeout(aiTimer);
+    $("aiCoach").classList.remove("visible");
+    $("aiCoach").classList.add("hidden");
+    $("aiBadge").classList.remove("visible");
+    aiSuggestions = []; aiIndex = 0;
+  });
+}
+function toggleTheme(){
+  document.body.classList.toggle("light-mode");
+  const on = document.body.classList.contains("light-mode");
+  localStorage.setItem("sw_theme", on ? "light" : "dark");
+  $("themeBtn").textContent = on ? "☾ Dark" : "☀ Light";
+}
+function wireCoach(){
+  $("aiCloseBtn").addEventListener("click", hideCoach);
+  $("aiNextBtn").addEventListener("click", nextTip);
+  $("aiPrevBtn").addEventListener("click", prevTip);
+  $("aiBadge").addEventListener("click", () => {
+    if(!aiSuggestions.length) return;
+    showCoach();
+    renderCoachStep();
+  });
+  makeDraggable();
+}
+function init(){
+  $("refDate").value = today();
+  populateStores();
+  wireCoach();
+
+  if(localStorage.getItem("sw_theme") === "light") document.body.classList.add("light-mode");
+  $("themeBtn").textContent = document.body.classList.contains("light-mode") ? "☾ Dark" : "☀ Light";
+  $("themeBtn").addEventListener("click", toggleTheme);
+
+  $("periodMode").addEventListener("change", () => {
+    $("dateLabel").textContent = $("periodMode").value === "week" ? "Any date in the week" : "Selected date";
+  });
+  $("runBtn").addEventListener("click", runActualCount);
+  $("searchBox").addEventListener("input", renderTable);
+  $("searchBox").addEventListener("keydown", e => { if(e.key === "Enter") e.preventDefault(); });
+  document.querySelectorAll('.chip-toggle[data-filter]').forEach(b => {
+    b.addEventListener("click", () => setFilter(b.dataset.filter));
+  });
+  $("clearFilterBtn").addEventListener("click", () => {
+    activeFilter = "all";
+    document.querySelectorAll('.chip-toggle[data-filter]').forEach(b => b.classList.toggle("on", b.dataset.filter === "all"));
+    $("searchBox").value = "";
+    renderTable();
+  });
+  document.addEventListener("keydown", e => { if(e.key === "Escape") closeDetail(); });
+  $("detailModal").addEventListener("click", e => { if(e.target.id === "detailModal") closeDetail(); });
+}
+if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+else init();
+</script>
+</body>
+</html>
